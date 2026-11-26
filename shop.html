@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Shop | Ahmed Store</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div id="site-header"></div>
+    <main class="page-wrap">
+        <div class="page-title"><span class="eyebrow">THE COLLECTION</span>
+            <h1>Shop all products</h1>
+            <p>Find your next favourite.</p>
+        </div>
+        <div class="shop-toolbar"><input id="searchInput" type="search" placeholder="Search products…"><select
+                id="categoryFilter">
+                <option value="All">All categories</option>
+                <option>Men</option>
+                <option>Women</option>
+                <option>Accessories</option>
+            </select><select id="sortFilter">
+                <option value="newest">Newest first</option>
+                <option value="low">Price: low to high</option>
+                <option value="high">Price: high to low</option>
+            </select></div>
+        <div id="shop-products" class="product-grid">
+            <p class="muted">Loading products…</p>
+        </div>
+    </main>
+    <div id="site-footer"></div>
+    <script type="module" src="shop.js"></script>
+</body>
+
+</html>

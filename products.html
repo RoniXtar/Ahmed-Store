@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Manage products | Ahmed Store</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div id="site-header"></div>
+    <main class="page-wrap">
+        <div class="page-title admin-title">
+            <div><span class="eyebrow">STORE MANAGEMENT</span>
+                <h1>Products</h1>
+                <p>Add and update your catalogue.</p>
+            </div><a class="btn btn-dark" href="dashboard.html">Dashboard</a>
+        </div>
+        <form id="product-form" class="form-card admin-form"><input type="hidden" name="id">
+            <h2 id="product-form-title">Add a product</h2>
+            <div class="form-two"><label>Product name<input name="name" required maxlength="90"></label><label>Price
+                    (PKR)<input name="price" required type="number" min="1"></label><label>Category<select
+                        name="category">
+                        <option>Men</option>
+                        <option>Women</option>
+                        <option>Accessories</option>
+                    </select></label><label>Stock quantity<input name="stock" type="number" min="0" value="1"></label>
+            </div><label>Description<textarea name="description" rows="3"></textarea></label><label>Product image<input
+                    name="image" type="file" accept="image/*"></label><label class="check-label"><input name="featured"
+                    type="checkbox"> Show on homepage as featured</label>
+            <div class="form-actions"><button class="btn" type="submit">Save product</button><button
+                    class="btn btn-outline" type="reset" id="cancel-edit">Clear form</button></div>
+            <p id="product-message" class="small"></p>
+        </form>
+        <h2 class="subheading">Your products</h2>
+        <div id="admin-products" class="admin-product-list"></div>
+    </main>
+    <div id="site-footer"></div>
+    <script type="module" src="admin-products.js"></script>
+</body>
+
+</html>
