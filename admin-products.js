@@ -18,7 +18,8 @@ import {
     getDoc,
     serverTimestamp,
     query,
-    orderBy
+    orderBy,
+    writeBatch
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 import {
@@ -286,3 +287,143 @@ document.getElementById("cancel-edit")
 
         msg.textContent = "";
     });
+
+
+// EXCEL BULK PRODUCT UPLOAD
+const excelFile = document.getElementById("excel-file");
+const excelMessage = document.getElementById("excel-message");
+const excelUploadButton = document.getElementById("upload-excel");
+const templateButton = document.getElementById("download-template");
+
+function normalizedHeader(value) {
+    return String(value ?? "").trim().toLowerCase().replace(/[\s_-]+/g, "");
+}
+
+function cell(row, ...names) {
+    for (const name of names) {
+        const key = normalizedHeader(name);
+        if (Object.prototype.hasOwnProperty.call(row, key)) return row[key];
+    }
+    return "";
+}
+
+function excelBoolean(value) {
+    return ["true", "yes", "1", "y"].includes(String(value ?? "").trim().toLowerCase());
+}
+
+templateButton?.addEventListener("click", () => {
+    if (!window.XLSX) {
+        excelMessage.textContent = "Excel library could not load. Refresh the page and try again.";
+        return;
+    }
+    const headings = [[
+        "name", "price", "category", "stock", "description", "imageUrl", "featured"
+    ]];
+    const sheet = window.XLSX.utils.aoa_to_sheet(headings);
+    sheet["!cols"] = [
+        { wch: 28 }, { wch: 14 }, { wch: 18 }, { wch: 12 },
+        { wch: 45 }, { wch: 55 }, { wch: 12 }
+    ];
+    const book = window.XLSX.utils.book_new();
+    window.XLSX.utils.book_append_sheet(book, sheet, "Products");
+    window.XLSX.writeFile(book, "Ahmed-Store-Product-Template.xlsx");
+    excelMessage.textContent = "Excel template downloaded. Fill it and upload it here.";
+});
+
+excelUploadButton?.addEventListener("click", async () => {
+    const file = excelFile?.files?.[0];
+    if (!file) {
+        excelMessage.textContent = "Please choose an Excel file first.";
+        return;
+    }
+    if (!window.XLSX) {
+        excelMessage.textContent = "Excel library could not load. Refresh the page and try again.";
+        return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+        excelMessage.textContent = "File is too large. Please upload a file under 10 MB.";
+        return;
+    }
+
+    excelUploadButton.disabled = true;
+    templateButton.disabled = true;
+    excelMessage.textContent = "Reading Excel file...";
+
+    try {
+        const workbook = window.XLSX.read(await file.arrayBuffer(), { type: "array" });
+        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+        if (!firstSheet) throw new Error("The Excel file does not contain a worksheet.");
+
+        const rawRows = window.XLSX.utils.sheet_to_json(firstSheet, { defval: "" });
+        if (!rawRows.length) throw new Error("The selected worksheet is empty.");
+        if (rawRows.length > 5000) throw new Error("Maximum 5,000 products can be uploaded in one file.");
+
+        const rows = rawRows.map((source, index) => {
+            const row = {};
+            for (const [key, value] of Object.entries(source)) row[normalizedHeader(key)] = value;
+
+            const name = String(cell(row, "name", "product name", "productName")).trim();
+            const priceRaw = cell(row, "price", "sale price", "selling price");
+            const stockRaw = cell(row, "stock", "quantity", "qty");
+            const price = Number(priceRaw);
+            const stock = stockRaw === "" ? 0 : Number(stockRaw);
+
+            if (!name) throw new Error(`Row ${index + 2}: product name is missing.`);
+            if (priceRaw === "" || !Number.isFinite(price) || price < 0)
+                throw new Error(`Row ${index + 2}: enter a valid price for "${name}".`);
+            if (!Number.isFinite(stock) || stock < 0)
+                throw new Error(`Row ${index + 2}: stock must be zero or a positive number for "${name}".`);
+
+            // Images are optional during Excel import. If the cell contains a
+            // local path or an invalid URL, import the product without an image.
+            let imageUrl = String(cell(row, "imageUrl", "image url", "image")).trim();
+            if (imageUrl) {
+                try {
+                    const parsedImageUrl = new URL(imageUrl);
+                    if (!["http:", "https:"].includes(parsedImageUrl.protocol) || !parsedImageUrl.hostname.includes(".")) {
+                        imageUrl = "";
+                    }
+                } catch {
+                    imageUrl = "";
+                }
+            }
+
+            return {
+                name: name.slice(0, 90),
+                price,
+                category: String(cell(row, "category")).trim() || "General",
+                stock,
+                description: String(cell(row, "description", "details")).trim(),
+                imageUrl,
+                imagePath: "",
+                featured: excelBoolean(cell(row, "featured", "show on homepage")),
+                createdAt: serverTimestamp(),
+                updatedAt: serverTimestamp()
+            };
+        });
+
+        excelMessage.textContent = `Validating complete. Uploading ${rows.length} products...`;
+
+        // Firestore batches support at most 500 writes; keep each batch below the limit.
+        const chunkSize = 400;
+        for (let start = 0; start < rows.length; start += chunkSize) {
+            const chunk = rows.slice(start, start + chunkSize);
+            const batch = writeBatch(db);
+            for (const product of chunk) {
+                batch.set(doc(collection(db, "products")), product);
+            }
+            await batch.commit();
+            excelMessage.textContent = `Uploaded ${Math.min(start + chunk.length, rows.length)} of ${rows.length} products...`;
+        }
+
+        excelMessage.textContent = `Success! ${rows.length} products uploaded to Ahmed Store. Products with blank or invalid image links were uploaded without images.`;
+        excelFile.value = "";
+        await load();
+    } catch (err) {
+        console.error(err);
+        excelMessage.textContent = err.message || "Excel upload failed. Please check the file and try again.";
+    } finally {
+        excelUploadButton.disabled = false;
+        templateButton.disabled = false;
+    }
+});

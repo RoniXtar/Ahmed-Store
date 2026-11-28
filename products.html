@@ -5,7 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Manage products | Ahmed Store</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="Style.css">
 </head>
 
 <body>
@@ -33,10 +33,27 @@
                     class="btn btn-outline" type="reset" id="cancel-edit">Clear form</button></div>
             <p id="product-message" class="small"></p>
         </form>
+        <section class="bulk-import-card">
+            <div>
+                <span class="eyebrow">BULK PRODUCT UPLOAD</span>
+                <h2>Upload products from Excel</h2>
+                <p class="small">Download the Excel template, add your products, then select the .xlsx or .xls file.
+                    Required columns: <b>name</b> and <b>price</b>. Images can be added using a public image URL.</p>
+            </div>
+            <div class="bulk-import-actions">
+                <button class="btn btn-outline" type="button" id="download-template">Download Excel Template</button>
+                <label class="excel-file-label">Choose Excel file
+                    <input type="file" id="excel-file" accept=".xlsx,.xls,.csv">
+                </label>
+                <button class="btn" type="button" id="upload-excel">Upload Products</button>
+            </div>
+            <p id="excel-message" class="small" role="status" aria-live="polite"></p>
+        </section>
         <h2 class="subheading">Your products</h2>
         <div id="admin-products" class="admin-product-list"></div>
     </main>
     <div id="site-footer"></div>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script type="module" src="admin-products.js"></script>
 </body>
 

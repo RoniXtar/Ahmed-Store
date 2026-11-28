@@ -39,7 +39,7 @@ if (header) {
             </a>
 
             <a id="admin-nav"
-               href="${pathPrefix}admin/dashboard.html"
+               href="${pathPrefix}dashboard.html"
                style="display:none;">
                Dashboard
             </a>
